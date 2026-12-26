@@ -41,6 +41,14 @@ public class Party {
 	this.glob = glob;
     }
 
+    /* A member's party number is its 1-based position in this list. */
+    public List<Member> ordered() {
+	List<Member> order = new ArrayList<>(memb.values());
+	if((leader != null) && order.remove(leader))
+	    order.add(0, leader);
+	return(order);
+    }
+
     public class Member {
 	public final long gobid;
 	public final int seq;

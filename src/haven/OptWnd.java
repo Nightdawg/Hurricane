@@ -5441,8 +5441,8 @@ public class OptWnd extends Window {
 	private static final Object showCirclesUnderPartyMembersTooltip = RichText.render("This will put a colored circle under all party members." +
 			"\n" +
 			"\n$col[185,185,185]{If you are the party leader, your circle's color will always be the $col[218,163,0]{Leader's Color}, regardless of what you set $col[218,163,0]{Your Color} to.}", UI.scale(300));
-	private static final Object displayPartyMemberNumbersTooltip = RichText.render("Shows party numbers on teammate tiles and over your own portrait. The party leader is always #1." +
-			"\n\nWhen off, teammate tiles stay black and your portrait is visible.", UI.scale(300));
+	private static final Object displayPartyMemberNumbersTooltip = RichText.render("Shows party numbers on teammate tiles, over your own portrait and on the map. The party leader is always #1." +
+			"\n\nWhen off, teammate tiles stay black, your portrait is visible and the map shows no numbers.", UI.scale(300));
 	private static final Object highlightCombatFoesTooltip = RichText.render("This will put a color highlight over all enemies that you are currently in combat with.", UI.scale(310));
 	private static final Object showCirclesUnderCombatFoesTooltip = RichText.render("This will put a colored circle under all enemies that you are currently in combat with.", UI.scale(300));
 	private static final Object targetSpriteTooltip = RichText.render("The target sprite uses the same color you set for Combat Foes.", UI.scale(300));

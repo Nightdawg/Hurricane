@@ -155,9 +155,7 @@ public class Partyview extends Widget {
 	if(rosterChanged || party.leader != oldLeader) {
 	    Map<Member, MemberView> old = new HashMap<>(this.avs);
 	    Map<Member, MemberView> avs = new HashMap<>();
-	    List<Member> order = new ArrayList<>(party.memb.values());
-	    if(party.leader != null && order.remove(party.leader))
-		order.add(0, party.leader);
+	    List<Member> order = party.ordered();
 	    int number = 0, i = 0, self = 0;
 	    for(Member m : order) {
 		number++;

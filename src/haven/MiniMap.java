@@ -1011,33 +1011,49 @@ public class MiniMap extends Widget {
 	}
     }
 
+    private static final Set<String> placeholderNames = Set.of("Unknown", "Village/Realm Member"); // From Gob.setCustomPlayerName
+    private static final Map<String, Tex> partyLabelTexMap = new HashMap<>();
+
+    private static String partyMemberName(Party.Member m) {
+	String name = GameUI.gobIdToKinName.get(m.gobid);
+	if(name == null) {
+	    Gob gob = m.getgob();
+	    Buddy buddyInfo = (gob == null) ? null : gob.getattr(Buddy.class);
+	    if(buddyInfo != null) {
+		name = (buddyInfo.rnm != null) ? buddyInfo.rnm : buddyInfo.customName;
+		if(name != null)
+		    GameUI.gobIdToKinName.put(m.gobid, name);
+	    }
+	}
+	return(name);
+    }
+
     public void drawparty(GOut g) {
-	for(Party.Member m : ui.sess.glob.party.memb.values()) {
+	Party party = ui.sess.glob.party;
+	boolean showNumbers = (party.memb.size() > 1) && OptWnd.displayPartyMemberNumbersCheckBox.a;
+	int number = 0;
+	for(Party.Member m : party.ordered()) {
+	    number++;
 	    try {
 		Coord2d ppc = m.getc();
 		if(ppc == null)
 		    continue;
 		Coord p2cppc = p2c(ppc);
 		g.chcolor(m.col.getRed(), m.col.getGreen(), m.col.getBlue(), 255);
-		g.rotimage(plp, p2c(ppc), plp.sz().div(2), -m.geta() - (Math.PI / 2));
+		g.rotimage(plp, p2cppc, plp.sz().div(2), -m.geta() - (Math.PI / 2));
 		g.chcolor();
-			if (!compact) {
-				String name;
-				if (GameUI.gobIdToKinName.containsKey(m.gobid)) {
-					name = GameUI.gobIdToKinName.get(m.gobid);
-					g.image(Text.renderstroked(name, Color.white, Color.BLACK, Text.num12boldFnd).tex(),p2cppc.add(-name.length()*4,-30));
-				} else if (m.getgob() != null) {
-					Buddy buddyInfo = m.getgob().getattr(Buddy.class);
-					if (buddyInfo != null) {
-						name = buddyInfo.rnm;
-						if (name == null && buddyInfo.customName!= null)
-							name = buddyInfo.customName;
-						if (!GameUI.gobIdToKinName.containsKey(m.gobid) && name != null) {
-							GameUI.gobIdToKinName.put(m.gobid, name);
-						}
-					}
-				}
-			}
+		String name = compact ? null : partyMemberName(m);
+		String label = name;
+		if(showNumbers) {
+		    label = "[" + number + "]";
+		    if((name != null) && !placeholderNames.contains(name))
+			label += " " + name;
+		}
+		if(label != null) {
+		    // Rendering text is expensive, so only do it once per distinct label
+		    Tex tex = partyLabelTexMap.computeIfAbsent(label, s -> Text.renderstroked(s, Color.white, Color.BLACK, Text.num12boldFnd).tex());
+		    g.aimage(tex, p2cppc.sub(0, UI.scale(30)), 0.5, 0);
+		}
 	    } catch(Loading l) {}
 	}
     }
