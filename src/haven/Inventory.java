@@ -29,6 +29,8 @@ package haven;
 import haven.res.ui.stackinv.ItemStack;
 
 import java.util.*;
+import java.awt.image.WritableRaster;
+import static haven.PType.*;
 import java.util.stream.Collectors;
 
 public class Inventory extends Widget implements DTarget {
@@ -39,6 +41,7 @@ public class Inventory extends Widget implements DTarget {
     public boolean[] sqmask = null;
     public Map<GItem, WItem> wmap = new HashMap<GItem, WItem>();
 	public static Set<String> PLAYER_INVENTORY_NAMES = new HashSet<>(Arrays.asList("Inventory", "Belt", "Equipment", "Character Sheet", "Study"));
+    List<Pair<String, String>> orders = null;
 
 	public static final Comparator<WItem> ITEM_COMPARATOR_ASC = new Comparator<WItem>() {
 		@Override
@@ -114,7 +117,30 @@ public class Inventory extends Widget implements DTarget {
 	    return(((ExtInventory)w).inv);
 	return(null);
     }
-    
+
+    private Coord ccc = null;
+    private void compactmenu(Coord c) {
+	if(!orders.isEmpty()) {
+	    SListMenu.of(UI.scale(250, 120), orders, o -> o.b, o -> wdgmsg("compact", o.a))
+		.addat(this, c.add(UI.scale(5, 5))).tick(0);
+	}
+    }
+
+    public boolean mousedown(MouseDownEvent ev) {
+	if((ev.b == 3) && ui.modshift) {
+	    if(ev.propagate(this))
+		return(true);
+	    if(orders == null) {
+		ccc = ev.c;
+		wdgmsg("compact");
+	    } else {
+		compactmenu(ev.c);
+	    }
+	    return(true);
+	}
+	return(super.mousedown(ev));
+    }
+
     public boolean mousewheel(MouseWheelEvent ev) {
 	if(ui.modshift) {
 	    Inventory minv = getparent(GameUI.class).maininv;
@@ -161,7 +187,7 @@ public class Inventory extends Widget implements DTarget {
 	
     public void uimsg(String msg, Object... args) {
 	if(msg == "sz") {
-	    isz = (Coord)args[0];
+	    isz = COORD.of(args[0]);
 	    resize(invsq.sz().add(UI.scale(new Coord(-1, -1))).mul(isz).add(UI.scale(new Coord(1, 1))));
 	    sqmask = null;
 	} else if(msg == "mask") {
@@ -170,13 +196,23 @@ public class Inventory extends Widget implements DTarget {
 		nmask = null;
 	    } else {
 		nmask = new boolean[isz.x * isz.y];
-		byte[] raw = (byte[])args[0];
+		byte[] raw = BYTES.of(args[0]);
 		for(int i = 0; i < isz.x * isz.y; i++)
 		    nmask[i] = (raw[i >> 3] & (1 << (i & 7))) != 0;
 	    }
 	    this.sqmask = nmask;
 	} else if(msg == "mode") {
-	    dropul = !Utils.bv(args[0]);
+	    dropul = !BOOL.of(args[0]);
+	} else if(msg == "orders") {
+	    List<Pair<String, String>> orders = new ArrayList<>();
+	    for(int i = 0; i < args.length; i += 2)
+		orders.add(new Pair<>(STR.of(args[i + 0]), STR.of(args[i + 1])));
+	    Collections.sort(orders, (a, b) -> a.b.compareTo(b.b));
+	    this.orders = orders;
+	    if(ccc != null) {
+		compactmenu(ccc);
+		ccc = null;
+	    }
 	} else {
 	    super.uimsg(msg, args);
 	}

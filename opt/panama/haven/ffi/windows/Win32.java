@@ -500,6 +500,24 @@ public abstract class Win32 {
     }
     public abstract PIXELFORMATDESCRIPTOR PIXELFORMATDESCRIPTOR();
 
+    public static abstract class OSVERSIONINFOEX extends StructInstance {
+	protected OSVERSIONINFOEX(MemorySegment mem) {
+	    super(mem);
+	}
+
+	MemorySegment mem() {return(mem);}
+
+	public abstract int dwMajorVersion();
+	public abstract int dwMinorVersion();
+	public abstract int dwBuildNumber();
+	public abstract int dwPlatformId();
+	public abstract String szCSDVersion();
+	public abstract int wServicePackMajor();
+	public abstract int wServicePackMinor();
+	public abstract int wSuiteMask();
+	public abstract int wProductType();
+    }
+
     public abstract Charset C_WCHARSET();
 
     public abstract int GetCurrentThreadId();
@@ -566,6 +584,7 @@ public abstract class Win32 {
     public abstract Object RegGetValue(Handle hKey, String lpSubKey, String lpValue, int dwFlags);
     public abstract void DeleteObject(Handle ho);
     public abstract void ShellExecuteEx(Win32.SHELLEXECUTEINFO pExecInfo);
+    public abstract OSVERSIONINFOEX RtlGetVersion();
     public abstract int ChoosePixelFormat(Handle hDC, PIXELFORMATDESCRIPTOR ppfd);
     public abstract void SetPixelFormat(Handle hDC, int format, Win32.PIXELFORMATDESCRIPTOR ppfd);
     public abstract int DescribePixelFormat(Handle hDC, int iPixelFormat, Win32.PIXELFORMATDESCRIPTOR ppfd);
@@ -627,6 +646,9 @@ public abstract class Win32 {
 	static final MemoryLayout INT32 = ValueLayout.JAVA_INT;
 	static final MemoryLayout UINT32 = ValueLayout.JAVA_INT;
 	static final MemoryLayout ULONG = C_LONG;
+	static final MemoryLayout NTSTATUS = LONG;
+	static final MemoryLayout USHORT = C_SHORT;
+	static final MemoryLayout UCHAR = C_CHAR;
 	static final MemoryLayout WORD = C_SHORT;
 	static final MemoryLayout DWORD = C_LONG;
 	static final MemoryLayout PVOID = ADDRESS;
@@ -664,6 +686,7 @@ public abstract class Win32 {
 	private final SymbolLookup gdi32 = loadlib("GDI32.DLL", Arena.global());
 	private final SymbolLookup shell32 = loadlib("SHELL32.DLL", Arena.global());
 	private final SymbolLookup advapi32 = loadlib("ADVAPI32.DLL", Arena.global());
+	private final SymbolLookup ntdll = loadlib("NTDLL.DLL", Arena.global());
 
 	public Charset C_WCHARSET() {return(C_WCHARSET);}
 
@@ -1968,6 +1991,67 @@ public abstract class Win32 {
 	    }
 	    if(rv == 0)
 		throw(lasterror());
+	}
+
+	static final StructLayout _OSVERSIONINFOEXW = struct(new MemoryLayout[] {
+		ULONG.withName("dwOSVersionInfoSize"),
+		ULONG.withName("dwMajorVersion"),
+		ULONG.withName("dwMinorVersion"),
+		ULONG.withName("dwBuildNumber"),
+		ULONG.withName("dwPlatformId"),
+		MemoryLayout.sequenceLayout(128, WCHAR).withName("szCSDVersion"),
+		USHORT.withName("wServicePackMajor"),
+		USHORT.withName("wServicePackMinor"),
+		USHORT.withName("wSuiteMask"),
+		UCHAR.withName("wProductType"),
+		UCHAR.withName("wReserved"),
+	    });
+	public static class OSVERSIONINFOEXW extends Win32.OSVERSIONINFOEX {
+	    private OSVERSIONINFOEXW(Arena alloc) {
+		super(alloc.allocate(_OSVERSIONINFOEXW.byteSize()));
+		dwOSVersionInfoSize.set(mem, 0, (int)_OSVERSIONINFOEXW.byteSize());
+	    }
+	    protected OSVERSIONINFOEXW() {
+		this(Arena.ofAuto());
+	    }
+
+	    protected StructLayout $layout() {return(_OSVERSIONINFOEXW);}
+
+	    private static final VarHandle dwOSVersionInfoSize = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("dwOSVersionInfoSize"));
+	    private static final VarHandle dwMajorVersion = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("dwMajorVersion"));
+	    public int dwMajorVersion() {return((int)dwMajorVersion.get(mem, 0));}
+	    private static final VarHandle dwMinorVersion = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("dwMinorVersion"));
+	    public int dwMinorVersion() {return((int)dwMinorVersion.get(mem, 0));}
+	    private static final VarHandle dwBuildNumber = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("dwBuildNumber"));
+	    public int dwBuildNumber() {return((int)dwBuildNumber.get(mem, 0));}
+	    private static final VarHandle dwPlatformId = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("dwPlatformId"));
+	    public int dwPlatformId() {return((int)dwPlatformId.get(mem, 0));}
+	    private static final long szCSDVersion = _OSVERSIONINFOEXW.byteOffset(PathElement.groupElement("szCSDVersion"));
+	    public String szCSDVersion() {
+		return(mem.asSlice(szCSDVersion).getString(0, C_WCHARSET));
+	    }
+	    private static final VarHandle wServicePackMajor = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("wServicePackMajor"));
+	    public int wServicePackMajor() {return((int)wServicePackMajor.get(mem, 0));}
+	    private static final VarHandle wServicePackMinor = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("wServicePackMinor"));
+	    public int wServicePackMinor() {return((int)wServicePackMinor.get(mem, 0));}
+	    private static final VarHandle wSuiteMask = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("wSuiteMask"));
+	    public int wSuiteMask() {return((int)wSuiteMask.get(mem, 0));}
+	    private static final VarHandle wProductType = _OSVERSIONINFOEXW.varHandle(PathElement.groupElement("wProductType"));
+	    public int wProductType() {return((int)wProductType.get(mem, 0));}
+	}
+
+	private final MethodHandle RtlGetVersion = ld.downcallHandle(ntdll.find("RtlGetVersion").get(), FunctionDescriptor.of(NTSTATUS, ADDRESS));
+	public OSVERSIONINFOEXW RtlGetVersion() {
+	    OSVERSIONINFOEXW ret = new OSVERSIONINFOEXW();
+	    int rv;
+	    try {
+		rv = (int)RtlGetVersion.invoke(ret.mem());
+	    } catch(Throwable e) {
+		throw(new InvocationException(e));
+	    }
+	    if(rv != 0)
+		throw(new HResultError(rv));
+	    return(ret);
 	}
 
 	static final StructLayout _PIXELFORMATDESCRIPTOR = struct(new MemoryLayout[] {
