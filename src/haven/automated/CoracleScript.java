@@ -147,8 +147,10 @@ public class CoracleScript implements Runnable {
                     int id = mcache.gettile(gui.map.player().rc.floor(MCache.tilesz));
                     int timeout = 0;
                     Resource tileRes = mcache.tilesetr(id);
-                    while (tl != null && !(tl instanceof WaterTile || bogtype.contains(tileRes.name))) {
-                        tl = mcache.tiler(mcache.gettile(gui.map.player().rc.floor(MCache.tilesz)));
+                    while (!(tl instanceof WaterTile || (tileRes != null && bogtype.contains(tileRes.name)))) {
+                        id = mcache.gettile(gui.map.player().rc.floor(MCache.tilesz));
+                        tl = mcache.tiler(id);
+                        tileRes = mcache.tilesetr(id);
                         timeout++;
                         // ND: I copied this from Cediner. I wonder if this is less stressful for the CPU compared to just doing something like (System.currentTimeMillis() - start > 4000)
                         if (tl instanceof WaterTile){
@@ -226,7 +228,7 @@ public class CoracleScript implements Runnable {
                             }
                         }
                     }
-                    if (peekrbuf != null && peekrbuf == 22) { // ND: peekrbuf 22 means empty coracle, on water
+                    if (peekrbuf != null && peekrbuf != 6 && peekrbuf != 10 && isOnWater(gobCoracle)) { // ND: Check the tile too, cause there's a new server bug that makes coracles drop face-down on water, or face-up on land
                         if (gobCoracle.rc.dist(gui.map.player().rc) < 11 * 6) {
                             moutableCoracle = true;
                             FlowerMenu.setNextSelection("Into the blue yonder!");
@@ -239,6 +241,17 @@ public class CoracleScript implements Runnable {
             if (coracle == null && (gobCoracle == null || !moutableCoracle)){
                 gui.error("Coracle Script: No Coracle found in Inventory and no mountable Coracle found in close proximity.");
             }
+        }
+    }
+
+    private boolean isOnWater(Gob gob) {
+        try {
+            MCache mcache = gui.ui.sess.glob.map;
+            int id = mcache.gettile(gob.rc.floor(MCache.tilesz));
+            Resource tileRes = mcache.tilesetr(id);
+            return mcache.tiler(id) instanceof WaterTile || (tileRes != null && bogtype.contains(tileRes.name));
+        } catch (Loading l) {
+            return false;
         }
     }
 }
